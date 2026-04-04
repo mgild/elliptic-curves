@@ -99,6 +99,7 @@ primeorder::impl_mont_field_element!(
 
 impl Scalar {
     /// Compute [`Scalar`] inversion: `1 / self`.
+    #[cfg(not(target_os = "zkvm"))]
     pub fn invert(&self) -> CtOption<Self> {
         CtOption::new(self.invert_unchecked(), !self.is_zero())
     }
@@ -125,7 +126,17 @@ impl Scalar {
         Self(U384::from_words(words))
     }
 
+    #[cfg(target_os = "zkvm")]
+    pub fn invert(&self) -> CtOption<Self> {
+        let is_zero = self.is_zero();
+        let res = crate::call_inv_hook(&self.to_bytes(), ORDER_HEX);
+        let inverse = Self::from_repr(elliptic_curve::generic_array::GenericArray::clone_from_slice(&res))
+            .expect("inv hook returned invalid scalar");
+        CtOption::new(inverse, !is_zero)
+    }
+
     /// Compute modular square root.
+    #[cfg(not(target_os = "zkvm"))]
     pub fn sqrt(&self) -> CtOption<Self> {
         // p mod 4 = 3 -> compute sqrt(x) using x^((p+1)/4) =
         // x^9850501549098619803069760025035903451269934817616361666986726319906914849778315892349739077038073728388608413485661
@@ -164,6 +175,19 @@ impl Scalar {
         let i427 = ((t101 * i413).sqn(5) * t101).sqn(6) * t1011;
         let x = i427.sqn(3) * t101;
         CtOption::new(x, x.square().ct_eq(&t1))
+    }
+
+    #[cfg(target_os = "zkvm")]
+    pub fn sqrt(&self) -> CtOption<Self> {
+        let nqr = (-Self::ONE).to_bytes();
+        let (status, res) = crate::call_sqrt_hook(&self.to_bytes(), ORDER_HEX, nqr.as_slice());
+        let root = Self::from_repr(elliptic_curve::generic_array::GenericArray::clone_from_slice(&res))
+            .expect("sqrt hook returned invalid scalar");
+        if status == 1 {
+            CtOption::new(root, Choice::from(1u8))
+        } else {
+            CtOption::new(Self::ZERO, Choice::from(0u8))
+        }
     }
 
     fn sqn(&self, n: usize) -> Self {

@@ -134,3 +134,42 @@ impl elliptic_curve::VoprfParameters for NistP384 {
     /// See <https://www.ietf.org/archive/id/draft-irtf-cfrg-voprf-08.html#section-4.4-1.2>.
     type Hash = sha2::Sha384;
 }
+
+#[cfg(target_os = "zkvm")]
+extern crate alloc;
+
+#[cfg(target_os = "zkvm")]
+use alloc::vec::Vec;
+
+#[cfg(target_os = "zkvm")]
+pub(crate) fn call_sqrt_hook(x: &[u8], modulus: &'static str, nqr: &[u8]) -> (u8, Vec<u8>) {
+    sp1_lib::unconstrained! {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&48_u32.to_be_bytes());
+        buf.extend_from_slice(x);
+        buf.extend_from_slice(&hex::decode(modulus).unwrap());
+        buf.extend_from_slice(nqr);
+        sp1_lib::io::write(sp1_lib::io::FD_FP_SQRT, buf.as_slice());
+    }
+    let status: u8 = sp1_lib::io::read_vec().first().copied().expect("sqrt hook should have a status");
+    let result = sp1_lib::io::read_vec();
+    (status, result)
+}
+
+#[cfg(target_os = "zkvm")]
+pub(crate) fn call_inv_hook(x: &[u8], modulus: &'static str) -> Vec<u8> {
+    sp1_lib::unconstrained! {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&48_u32.to_be_bytes());
+        buf.extend_from_slice(x);
+        buf.extend_from_slice(&hex::decode(modulus).unwrap());
+        sp1_lib::io::write(sp1_lib::io::FD_FP_INV, buf.as_slice());
+    }
+    sp1_lib::io::read_vec()
+}
+
+#[cfg(all(target_os = "zkvm", feature = "bits"))]
+compile_error!("The `bits` feature is not supported on the zkvm");
+
+#[cfg(all(target_os = "zkvm", feature = "hash2curve"))]
+compile_error!("The `hash2curve` feature is not supported on the zkvm");
