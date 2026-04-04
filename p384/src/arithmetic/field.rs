@@ -61,8 +61,11 @@ primeorder::impl_mont_field_element!(
     fiat_p384_square
 );
 
+const MODULUS_HEX: &str = "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000ffffffff";
+
 impl FieldElement {
     /// Compute [`FieldElement`] inversion: `1 / self`.
+    #[cfg(not(target_os = "zkvm"))]
     pub fn invert(&self) -> CtOption<Self> {
         CtOption::new(self.invert_unchecked(), !self.is_zero())
     }
@@ -89,8 +92,18 @@ impl FieldElement {
         Self(U384::from_words(words))
     }
 
+    #[cfg(target_os = "zkvm")]
+    pub fn invert(&self) -> CtOption<Self> {
+        let is_zero = self.is_zero();
+        let res = crate::call_inv_hook(self.to_bytes().as_slice(), MODULUS_HEX);
+        let inverse = Self::from_bytes(elliptic_curve::generic_array::GenericArray::from_slice(&res))
+            .expect("inv hook returned invalid field element");
+        CtOption::new(inverse, !is_zero)
+    }
+
     /// Returns the square root of self mod p, or `None` if no square root
     /// exists.
+    #[cfg(not(target_os = "zkvm"))]
     pub fn sqrt(&self) -> CtOption<Self> {
         // p mod 4 = 3 -> compute sqrt(x) using x^((p+1)/4) =
         // x^9850501549098619803069760025035903451269934817616361666987073351061430442874217582261816522064734500465401743278080
@@ -113,6 +126,19 @@ impl FieldElement {
         let x255 = x252.sqn(3) * t111;
         let x = ((x255.sqn(33) * x32).sqn(64) * t1).sqn(30);
         CtOption::new(x, x.square().ct_eq(&t1))
+    }
+
+    #[cfg(target_os = "zkvm")]
+    pub fn sqrt(&self) -> CtOption<Self> {
+        let nqr = (-Self::ONE).to_bytes();
+        let (status, res) = crate::call_sqrt_hook(self.to_bytes().as_slice(), MODULUS_HEX, nqr.as_slice());
+        let root = Self::from_bytes(elliptic_curve::generic_array::GenericArray::from_slice(&res))
+            .expect("sqrt hook returned invalid field element");
+        if status == 1 {
+            CtOption::new(root, Choice::from(1u8))
+        } else {
+            CtOption::new(Self::ZERO, Choice::from(0u8))
+        }
     }
 
     /// Returns self^(2^n) mod p.

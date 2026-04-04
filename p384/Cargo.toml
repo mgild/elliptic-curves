@@ -1,6 +1,6 @@
 [package]
 name = "p384"
-version = "0.13.0"
+version = "0.13.1"
 description = """
 Pure Rust implementation of the NIST P-384 (a.k.a. secp384r1) elliptic curve
 as defined in SP 800-186 with support for ECDH, ECDSA signing/verification,
@@ -25,6 +25,8 @@ hex-literal = { version = "0.4", optional = true }
 primeorder = { version = "0.13.1", optional = true, path = "../primeorder" }
 serdect = { version = "0.2", optional = true, default-features = false }
 sha2 = { version = "0.10", optional = true, default-features = false }
+sp1-lib = { version = "6.0.2", optional = true, default-features = false }
+hex = { version = "0.4", optional = true, default-features = false, features = ["alloc"] }
 
 [dev-dependencies]
 blobby = "0.3"
@@ -54,6 +56,7 @@ serde = ["ecdsa-core?/serde", "elliptic-curve/serde", "primeorder?/serde", "serd
 sha384 = ["digest", "sha2"]
 test-vectors = ["hex-literal"]
 voprf = ["elliptic-curve/voprf", "sha2"]
+zkvm = ["dep:sp1-lib", "dep:hex"]
 
 [package.metadata.docs.rs]
 all-features = true
