@@ -31,7 +31,7 @@ sp1-lib = { version = "6.0.0", features = ["ecdsa"] }
 hex = "=0.4"
 
 [dev-dependencies]
-blobby = "0.3"
+blobby = "0.4"
 criterion = "0.4"
 ecdsa-core = { version = "0.16.9", package = "ecdsa", default-features = false, features = ["dev"] }
 hex-literal = "0.4"
