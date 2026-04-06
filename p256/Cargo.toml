@@ -24,7 +24,7 @@ ecdsa-core = { version = "0.16.9", package = "ecdsa", optional = true, default-f
 hex-literal = { version = "0.4", optional = true }
 primeorder = { version = "0.13", optional = true, path = "../primeorder" }
 serdect = { version = "0.2", optional = true, default-features = false }
-sha2 = { version = "0.10", optional = true, default-features = false }
+sha2 = { version = "0.11", optional = true, default-features = false }
 
 [target.'cfg(all(target_os = "zkvm", target_vendor = "succinct"))'.dependencies]
 sp1-lib = { version = "6.0.0", features = ["ecdsa"] }
