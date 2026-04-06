@@ -29,7 +29,7 @@ sp1-lib = { version = "6.0.2", optional = true, default-features = false }
 hex = { version = "0.4", optional = true, default-features = false, features = ["alloc"] }
 
 [dev-dependencies]
-blobby = "0.3"
+blobby = "0.4"
 criterion = "0.4"
 ecdsa-core = { version = "0.16", package = "ecdsa", default-features = false, features = ["dev"] }
 hex-literal = "0.4"
